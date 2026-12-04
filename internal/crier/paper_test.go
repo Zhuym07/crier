@@ -47,7 +47,7 @@ func TestPaperSettingDrivesPreviewAndTicketWidth(t *testing.T) {
 		t.Fatalf("preview width = %d, want %d", got, ticket.Paper80)
 	}
 
-	data, err := ticket.ClassicESCPos(testLayout(), s.paper())
+	data, err := ticket.ClassicESCPos(testLayout(), s.paper(), s.printOptions())
 	if err != nil {
 		t.Fatal(err)
 	}

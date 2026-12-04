@@ -17,7 +17,11 @@ type Config struct {
 	Printer string `json:"printer"`
 	// Paper is the printable width in dots: 384 for 58 mm rolls, 576 for 80 mm.
 	// Zero keeps the 58 mm default so existing settings files stay valid.
-	Paper     int            `json:"paper,omitempty"`
+	Paper int `json:"paper,omitempty"`
+	// Cutter and Beeper are pointers so an older settings file without them
+	// keeps the previous behaviour: cut the ticket, do not beep.
+	Cutter    *bool          `json:"cutter,omitempty"`
+	Beeper    *bool          `json:"beeper,omitempty"`
 	Email     EmailConfig    `json:"email"`
 	AI        AIConfig       `json:"ai"`
 	Telegram  TelegramConfig `json:"telegram"`
@@ -115,8 +119,22 @@ func (s *Service) Config() Config {
 	if cfg.Paper == 0 {
 		cfg.Paper = ticket.Paper58
 	}
+	if cfg.Cutter == nil {
+		enabled := true
+		cfg.Cutter = &enabled
+	}
+	if cfg.Beeper == nil {
+		enabled := false
+		cfg.Beeper = &enabled
+	}
 	return cfg
 }
+
+// CutterEnabled reports whether finished tickets should be cut.
+func (c Config) CutterEnabled() bool { return c.Cutter == nil || *c.Cutter }
+
+// BeeperEnabled reports whether the printer should beep after a ticket.
+func (c Config) BeeperEnabled() bool { return c.Beeper != nil && *c.Beeper }
 
 func (s *Service) Save(c Config) error {
 	s.check.Lock()

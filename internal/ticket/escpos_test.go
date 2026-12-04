@@ -14,7 +14,7 @@ func TestClassicESCPosUsesNativeTextAfterRasterHeader(t *testing.T) {
 		{Type: "text", Style: StyleBold, Text: strings.Repeat("中", 17) + "\x1b\x00\n尾"},
 		{Type: "divider", Dash: true},
 		{Type: "text", Style: StyleLarge, Text: "验证码  123456"},
-	}}, DefaultPaper())
+	}}, DefaultPaper(), PrintOptions{Cut: true})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -44,7 +44,7 @@ func TestClassicESCPos80mmFillsTheWiderRoll(t *testing.T) {
 	data, err := ClassicESCPos(Layout{Blocks: []Block{
 		{Type: "header", Icon: "event", Title: "日程提醒", Meta: "11-27 10:33"},
 		{Type: "text", Text: strings.Repeat("中", 24)},
-	}}, paper)
+	}}, paper, PrintOptions{Cut: true})
 	if err != nil {
 		t.Fatal(err)
 	}

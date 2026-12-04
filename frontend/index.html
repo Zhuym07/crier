@@ -238,6 +238,21 @@
         </article>
 
         <article class="card">
+          <h2>打印完成后</h2>
+          <div class="field-row field-toggle">
+            <span>自动切纸</span>
+            <button type="button" class="switch" role="switch" aria-checked="false"
+                    data-field="cutter" data-kind="bool" aria-label="自动切纸"><span></span></button>
+          </div>
+          <div class="field-row field-toggle">
+            <span>提示音</span>
+            <button type="button" class="switch" role="switch" aria-checked="false"
+                    data-field="beeper" data-kind="bool" aria-label="提示音"><span></span></button>
+          </div>
+          <p class="hint">关闭切纸后小票会连续吐出，需要手动撕纸。提示音没有扬声器的机型会忽略该指令。</p>
+        </article>
+
+        <article class="card">
           <div class="card-head">
             <h2>AI 整理</h2>
             <button type="button" class="switch" role="switch" aria-checked="false"
@@ -339,6 +354,16 @@
         </div>
         <div class="preview" id="o-preview-box" hidden>
           <img id="o-preview-img" alt="小票预览" />
+        </div>
+        <div class="field-row field-toggle">
+          <span>自动切纸</span>
+          <button type="button" class="switch" role="switch" aria-checked="false"
+                  data-field="cutter" data-kind="bool" aria-label="自动切纸"><span></span></button>
+        </div>
+        <div class="field-row field-toggle">
+          <span>提示音</span>
+          <button type="button" class="switch" role="switch" aria-checked="false"
+                  data-field="beeper" data-kind="bool" aria-label="提示音"><span></span></button>
         </div>
       </section>
 

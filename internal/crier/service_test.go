@@ -10,7 +10,8 @@ import (
 )
 
 func TestTestTicket(t *testing.T) {
-	data, err := printData(testLayout(), ticket.DefaultPaper())
+	opts := ticket.PrintOptions{Cut: true}
+	data, err := printData(testLayout(), ticket.DefaultPaper(), opts)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -18,8 +19,13 @@ func TestTestTicket(t *testing.T) {
 		t.Fatalf("invalid ESC/POS header: %x", data[:min(len(data), 10)])
 	}
 	h := int(data[8]) + int(data[9])*256
-	if h == 0 || len(data) != 10+48*h+3 {
-		t.Fatalf("inconsistent raster height %d for %d bytes", h, len(data))
+	// ESC @, the raster command, the 3 line feeds and the finishing tail.
+	want := 2 + 8 + 48*h + 3 + len(opts.Tail())
+	if h == 0 || len(data) != want {
+		t.Fatalf("raster height %d gives %d bytes, want %d", h, len(data), want)
+	}
+	if !bytes.HasSuffix(data, opts.Tail()) {
+		t.Fatalf("missing finishing tail: % x", data[len(data)-8:])
 	}
 }
 

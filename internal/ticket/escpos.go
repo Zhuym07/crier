@@ -11,7 +11,7 @@ import (
 
 // ClassicESCPos translates the built-in templates using the Telefax print
 // format: raster artwork above printer-native GB18030 text.
-func ClassicESCPos(layout Layout, paper Paper) ([]byte, error) {
+func ClassicESCPos(layout Layout, paper Paper, opts PrintOptions) ([]byte, error) {
 	if len(layout.Blocks) == 0 || layout.Blocks[0].Type != "header" {
 		return nil, fmt.Errorf("classic ticket requires a header")
 	}
@@ -46,7 +46,7 @@ func ClassicESCPos(layout Layout, paper Paper) ([]byte, error) {
 	}
 	data = append(data, '\n')
 	data = append(data, rule...)
-	return append(data, 29, 86, 66, 0), nil
+	return append(data, opts.Tail()...), nil
 }
 
 func appendClassicText(data []byte, block Block, columns int) ([]byte, error) {

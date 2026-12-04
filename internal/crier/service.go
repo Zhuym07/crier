@@ -59,6 +59,11 @@ func (s *Service) paper() ticket.Paper {
 	return ticket.PaperFor(s.Config().Paper)
 }
 
+func (s *Service) printOptions() ticket.PrintOptions {
+	cfg := s.Config()
+	return ticket.PrintOptions{Cut: cfg.CutterEnabled(), Beep: cfg.BeeperEnabled()}
+}
+
 func (s *Service) TestPreview() (string, error) {
 	canvas, err := ticket.Render(testLayout(), s.paper())
 	if err != nil {
@@ -71,16 +76,16 @@ func (s *Service) TestPreview() (string, error) {
 	return "data:image/png;base64," + base64.StdEncoding.EncodeToString(png), nil
 }
 
-func printData(layout ticket.Layout, paper ticket.Paper) ([]byte, error) {
+func printData(layout ticket.Layout, paper ticket.Paper, opts ticket.PrintOptions) ([]byte, error) {
 	canvas, err := ticket.Render(layout, paper)
 	if err != nil {
 		return nil, err
 	}
-	return append(append([]byte{27, 64}, canvas.ESCPOS()...), 10, 10, 10), nil
+	return append(append([]byte{27, 64}, canvas.ESCPOS()...), append([]byte{10, 10, 10}, opts.Tail()...)...), nil
 }
 
 func (s *Service) TestPrint(name string) error {
-	data, err := ticket.ClassicESCPos(testLayout(), s.paper())
+	data, err := ticket.ClassicESCPos(testLayout(), s.paper(), s.printOptions())
 	if err != nil {
 		return err
 	}
@@ -352,9 +357,9 @@ func (s *Service) poll(ctx context.Context, p plugin, ai AIConfig) error {
 				item.TodoText = "待办：" + limitText(e.Title, 180) + "\n" + strings.Join(lines, "\n")
 			}
 			if e.Layout == nil && (e.Template == "mail" || e.Template == "todo") {
-				data, err = ticket.ClassicESCPos(layout, s.paper())
+				data, err = ticket.ClassicESCPos(layout, s.paper(), s.printOptions())
 			} else {
-				data, err = printData(layout, s.paper())
+				data, err = printData(layout, s.paper(), s.printOptions())
 			}
 			if err != nil {
 				return fmt.Errorf("插件 %s: %w", p.ID, err)

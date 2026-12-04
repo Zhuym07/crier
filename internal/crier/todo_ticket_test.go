@@ -38,7 +38,7 @@ func TestTodoTicketWithOptionalAI(t *testing.T) {
 					t.Fatalf("block %d: %q", i, layout.Blocks[i+1].Text)
 				}
 			}
-			if _, err := printData(layout, ticket.DefaultPaper()); err != nil {
+			if _, err := printData(layout, ticket.DefaultPaper(), ticket.PrintOptions{Cut: true}); err != nil {
 				t.Fatal(err)
 			}
 		})

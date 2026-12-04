@@ -61,6 +61,27 @@ type Row struct {
 	Val string `json:"val"`
 }
 
+// PrintOptions are the finishing steps appended to every ticket. The printer
+// manual defines both commands: GS V 66 0 feeds to the cutting position and
+// cuts, and ESC B 1 2 beeps once for 100 ms.
+type PrintOptions struct {
+	Cut  bool
+	Beep bool
+}
+
+// Tail encodes the finishing commands. It must follow a newline so the cutter
+// runs at the start of a line, which is when ESC/POS accepts it.
+func (o PrintOptions) Tail() []byte {
+	var out []byte
+	if o.Cut {
+		out = append(out, 29, 86, 66, 0)
+	}
+	if o.Beep {
+		out = append(out, 27, 66, 1, 2)
+	}
+	return out
+}
+
 // Paper is the printable geometry of one roll.
 type Paper struct {
 	// Width is the printable width in dots. A 58 mm head is 384.
