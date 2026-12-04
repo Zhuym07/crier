@@ -466,7 +466,11 @@ func (s *Service) deliver(printer string) error {
 		}
 		job.State = "submitted"
 		job.SpoolID, job.Printer = id, printer
-		if printed, tracked := spool.ReportedPrinted(printer, id, printDocument(job.ID)); printed {
+		if id == 0 {
+			// Direct network print: the printer accepted the payload and there is
+			// no spooler job to confirm afterwards.
+			job.State = "printed"
+		} else if printed, tracked := spool.ReportedPrinted(printer, id, printDocument(job.ID)); printed {
 			job.State, job.SpoolID = "printed", 0
 		} else if !tracked {
 			job.SpoolID = 0

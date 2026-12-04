@@ -74,6 +74,14 @@ func Submit(name, document string, data []byte) (uint32, error) {
 	if len(data) == 0 {
 		return 0, fmt.Errorf("empty print job")
 	}
+	// A network address is written straight to port 9100; the returned job id is
+	// zero because there is no spooler job behind it.
+	if addr, ok := Target(name); ok {
+		if err := send(addr, data); err != nil {
+			return 0, err
+		}
+		return 0, nil
+	}
 	handle, err := openHandle(name)
 	if err != nil {
 		return 0, err

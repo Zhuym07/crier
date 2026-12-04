@@ -86,7 +86,7 @@ function syncForms() {
   fillForm($('#settings-form'), cfg);
   fillForm($('#plugins-form'), cfg);
   fillForm($('#oobe'), cfg);
-  renderPrinterSelects();
+  renderPrinterOptions();
 }
 
 /* ---------- 视图 ---------- */
@@ -107,20 +107,13 @@ async function loadPrinters() {
     printers = [];
     toast(errText(err), true);
   }
-  renderPrinterSelects();
+  renderPrinterOptions();
 }
 
-function renderPrinterSelects() {
-  const configured = cfg.printer || '';
-  for (const select of $$('select[data-field="printer"]')) {
-    const current = select.value || configured;
-    const names = printers.slice();
-    // 已保存但当前不在列表里的打印机（比如没开机）仍要保留，不能悄悄丢掉。
-    if (current && !names.includes(current)) names.unshift(current);
-
-    select.replaceChildren(new Option(names.length ? '请选择打印机' : '未检测到打印机', ''));
-    for (const name of names) select.append(new Option(name, name));
-    select.value = names.includes(current) ? current : '';
+function renderPrinterOptions() {
+  for (const list of $$('datalist')) {
+    list.replaceChildren();
+    for (const name of printers) list.append(new Option(name, name));
   }
 }
 

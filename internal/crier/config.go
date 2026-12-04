@@ -10,6 +10,7 @@ import (
 	"sync"
 	"time"
 
+	"github.com/Zhuym07/crier/internal/spool"
 	"github.com/Zhuym07/crier/internal/ticket"
 )
 
@@ -144,6 +145,13 @@ func (s *Service) Save(c Config) error {
 	c.Printer = strings.TrimSpace(c.Printer)
 	if c.Paper != 0 && c.Paper != ticket.Paper58 && c.Paper != ticket.Paper80 {
 		return errors.New("纸张宽度只能是 58 mm 或 80 mm")
+	}
+	// Windows queue names cannot contain ':' or '/', so anything with one is
+	// meant as a network address and must parse before it reaches the printer.
+	if strings.ContainsAny(c.Printer, ":/") {
+		if _, ok := spool.Target(c.Printer); !ok {
+			return errors.New("网络打印机地址无效，请填 IP，例如 192.168.31.121")
+		}
 	}
 	if c.SetupDone && c.Printer == "" {
 		return errors.New("请选择打印机")
