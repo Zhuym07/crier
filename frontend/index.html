@@ -231,6 +231,12 @@
             </div>
             <p class="hint">网口直连不需要装驱动，填打印机 IP 即可（默认 9100 端口），例如 192.168.31.121。</p>
           </div>
+          <div class="field">
+            <label for="s-queue-limit">离线队列上限</label>
+            <input id="s-queue-limit" type="number" min="1" max="100" step="1"
+                   data-field="queueLimit" data-kind="int" placeholder="10" />
+            <p class="hint">打印机离线时最多积压多少张；超出后丢弃最旧的提醒，避免恢复时一次吐出几百张。</p>
+          </div>
           <div class="row-actions">
             <button type="button" class="btn btn-quiet" id="s-test-print">测试打印</button>
             <button type="button" class="btn btn-quiet" id="s-preview">看效果</button>

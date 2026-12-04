@@ -10,6 +10,7 @@ const STATES = {
   submitted: { label: '已提交', tone: 'ok' },
   printed: { label: '驱动报告已打印', tone: 'ok' },
   uncertain: { label: '结果未知', tone: 'bad' },
+  dropped: { label: '已丢弃（超出上限）', tone: 'bad' },
   acknowledged: { label: '已确认', tone: 'muted' },
 };
 

@@ -14,6 +14,10 @@ import (
 	"github.com/Zhuym07/crier/internal/ticket"
 )
 
+// DefaultQueueLimit is how many tickets may wait for an offline printer before
+// the oldest are dropped.
+const DefaultQueueLimit = 10
+
 type Config struct {
 	Printer string `json:"printer"`
 	// Paper is the printable width in dots: 384 for 58 mm rolls, 576 for 80 mm.
@@ -21,13 +25,16 @@ type Config struct {
 	Paper int `json:"paper,omitempty"`
 	// Cutter and Beeper are pointers so an older settings file without them
 	// keeps the previous behaviour: cut the ticket, do not beep.
-	Cutter    *bool          `json:"cutter,omitempty"`
-	Beeper    *bool          `json:"beeper,omitempty"`
-	Email     EmailConfig    `json:"email"`
-	AI        AIConfig       `json:"ai"`
-	Telegram  TelegramConfig `json:"telegram"`
-	SetupDone bool           `json:"setupDone"`
-	AutoStart bool           `json:"autoStart"`
+	Cutter *bool `json:"cutter,omitempty"`
+	Beeper *bool `json:"beeper,omitempty"`
+	// QueueLimit caps how many tickets may wait for an offline printer. Zero
+	// keeps the default; the oldest tickets beyond the cap are dropped.
+	QueueLimit int            `json:"queueLimit,omitempty"`
+	Email      EmailConfig    `json:"email"`
+	AI         AIConfig       `json:"ai"`
+	Telegram   TelegramConfig `json:"telegram"`
+	SetupDone  bool           `json:"setupDone"`
+	AutoStart  bool           `json:"autoStart"`
 }
 
 type EmailConfig struct {
@@ -120,6 +127,9 @@ func (s *Service) Config() Config {
 	if cfg.Paper == 0 {
 		cfg.Paper = ticket.Paper58
 	}
+	if cfg.QueueLimit <= 0 {
+		cfg.QueueLimit = DefaultQueueLimit
+	}
 	if cfg.Cutter == nil {
 		enabled := true
 		cfg.Cutter = &enabled
@@ -129,6 +139,14 @@ func (s *Service) Config() Config {
 		cfg.Beeper = &enabled
 	}
 	return cfg
+}
+
+// QueueLimitValue is the effective backlog cap, defaulting to ten tickets.
+func (c Config) QueueLimitValue() int {
+	if c.QueueLimit <= 0 {
+		return DefaultQueueLimit
+	}
+	return c.QueueLimit
 }
 
 // CutterEnabled reports whether finished tickets should be cut.
@@ -145,6 +163,9 @@ func (s *Service) Save(c Config) error {
 	c.Printer = strings.TrimSpace(c.Printer)
 	if c.Paper != 0 && c.Paper != ticket.Paper58 && c.Paper != ticket.Paper80 {
 		return errors.New("纸张宽度只能是 58 mm 或 80 mm")
+	}
+	if c.QueueLimit != 0 && (c.QueueLimit < 1 || c.QueueLimit > 100) {
+		return errors.New("排队上限只能是 1 到 100 张")
 	}
 	// Windows queue names cannot contain ':' or '/', so anything with one is
 	// meant as a network address and must parse before it reaches the printer.

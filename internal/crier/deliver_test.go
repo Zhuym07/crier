@@ -28,7 +28,7 @@ func TestDeliverKeepsQueuedJobsWhenPrinterIsOffline(t *testing.T) {
 		{Entry: Entry{ID: "m2", Title: "第二张", State: "pending"}, Data: []byte{27, 64, '\n', '\n'}},
 	}
 
-	if err := s.deliver(addr); err == nil {
+	if err := s.deliver(addr, 10); err == nil {
 		t.Fatal("an offline printer must report an error")
 	}
 	for _, job := range s.queue.Items {
@@ -69,7 +69,7 @@ func TestDeliverDrainsQueueOncePrinterIsBack(t *testing.T) {
 		{Entry: Entry{ID: "m1", State: "pending"}, Data: []byte{27, 64, 1}},
 		{Entry: Entry{ID: "m2", State: "pending"}, Data: []byte{27, 64, 2}},
 	}
-	if err := s.deliver(addr); err != nil {
+	if err := s.deliver(addr, 10); err != nil {
 		t.Fatal(err)
 	}
 	for _, job := range s.queue.Items {

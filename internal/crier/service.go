@@ -282,7 +282,7 @@ func (s *Service) run(ctx context.Context) error {
 			errs = append(errs, err)
 		}
 	}
-	errs = append(errs, s.deliver(c.Printer))
+	errs = append(errs, s.deliver(c.Printer, c.QueueLimitValue()))
 	for _, p := range sources {
 		if p.ID == "telegram" {
 			errs = append(errs, s.notifyTelegram(ctx, p, c.Telegram.TodoChannel))
@@ -442,9 +442,12 @@ func prepare(ctx context.Context, e event, ai AIConfig, allowAI bool) (ticket.La
 
 func (s *Service) saveQueue() error { return writeJSON(filepath.Join(s.dir, "queue.json"), s.queue) }
 
-func (s *Service) deliver(printer string) error {
+func (s *Service) deliver(printer string, queueLimit int) error {
 	s.mu.Lock()
 	defer s.mu.Unlock()
+	if err := s.trimPending(queueLimit); err != nil {
+		return err
+	}
 	for i := range s.queue.Items {
 		job := &s.queue.Items[i]
 		if job.State == "submitted" && job.SpoolID != 0 {
@@ -497,6 +500,27 @@ func (s *Service) deliver(printer string) error {
 }
 
 func printDocument(id string) string { return "Crier " + id }
+
+// trimPending caps the backlog so a long outage cannot flood the printer when
+// it returns. The oldest tickets are dropped first and stay in the history as
+// "dropped", so a skipped reminder is visible instead of vanishing silently.
+func (s *Service) trimPending(limit int) error {
+	pending := make([]int, 0, len(s.queue.Items))
+	for i := range s.queue.Items {
+		if s.queue.Items[i].State == "pending" {
+			pending = append(pending, i)
+		}
+	}
+	excess := len(pending) - limit
+	if excess <= 0 {
+		return nil
+	}
+	for _, i := range pending[:excess] {
+		job := &s.queue.Items[i]
+		job.State, job.Data = "dropped", nil
+	}
+	return s.saveQueue()
+}
 
 func (s *Service) refreshPrintStatus(job *queueItem) error {
 	printed, tracked := spool.ReportedPrinted(job.Printer, job.SpoolID, printDocument(job.ID))
