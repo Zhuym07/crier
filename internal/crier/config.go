@@ -9,10 +9,15 @@ import (
 	"strings"
 	"sync"
 	"time"
+
+	"github.com/Zhuym07/crier/internal/ticket"
 )
 
 type Config struct {
-	Printer   string         `json:"printer"`
+	Printer string `json:"printer"`
+	// Paper is the printable width in dots: 384 for 58 mm rolls, 576 for 80 mm.
+	// Zero keeps the 58 mm default so existing settings files stay valid.
+	Paper     int            `json:"paper,omitempty"`
 	Email     EmailConfig    `json:"email"`
 	AI        AIConfig       `json:"ai"`
 	Telegram  TelegramConfig `json:"telegram"`
@@ -106,7 +111,11 @@ func Open() (*Service, error) {
 func (s *Service) Config() Config {
 	s.mu.Lock()
 	defer s.mu.Unlock()
-	return s.config
+	cfg := s.config
+	if cfg.Paper == 0 {
+		cfg.Paper = ticket.Paper58
+	}
+	return cfg
 }
 
 func (s *Service) Save(c Config) error {
@@ -115,6 +124,9 @@ func (s *Service) Save(c Config) error {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	c.Printer = strings.TrimSpace(c.Printer)
+	if c.Paper != 0 && c.Paper != ticket.Paper58 && c.Paper != ticket.Paper80 {
+		return errors.New("纸张宽度只能是 58 mm 或 80 mm")
+	}
 	if c.SetupDone && c.Printer == "" {
 		return errors.New("请选择打印机")
 	}
@@ -122,7 +134,7 @@ func (s *Service) Save(c Config) error {
 		return errors.New("请填写 IMAP 地址、账号和密码")
 	}
 	if c.Telegram.Enabled {
-		if _, err := telegramPlugin(c.Telegram); err != nil {
+		if _, err := telegramPlugin(c.Telegram, ticket.PaperFor(c.Paper)); err != nil {
 			return err
 		}
 	}

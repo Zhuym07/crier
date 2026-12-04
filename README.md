@@ -4,7 +4,7 @@ Crier 把邮件和其他信息源里的重要提醒打印成热敏小票。Windo
 
 ## 安装与使用
 
-从 [GitHub Releases](https://github.com/Zhuym07/crier/releases) 下载 Windows x64 安装包。首启可选择 ESC/POS 打印机、预览或打印测试小票，再配置邮件和可选的 AI。当前按 58 mm、384 点纸宽排版，打印机需先安装 Windows 驱动。
+从 [GitHub Releases](https://github.com/Zhuym07/crier/releases) 下载 Windows x64 安装包。首启可选择 ESC/POS 打印机、纸张宽度、预览或打印测试小票，再配置邮件和可选的 AI。纸张宽度支持 58 mm（384 点、32 列）和 80 mm（576 点、48 列），可在引导和「设置 → 打印机」里切换；打印机需先安装 Windows 驱动。
 
 IMAP 填写带端口的地址，例如 `imap.example.com:993`。首次检查记录当前邮箱进度，从此之后的新邮件开始打印。仅在开启 AI 后，邮件标题和用于摘要的正文才会发送给所配置的 AI 接口。设置中的邮件密码和 API Key 由 Windows DPAPI 保护。
 

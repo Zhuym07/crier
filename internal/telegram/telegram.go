@@ -42,6 +42,7 @@ type Config struct {
 	TodoChannelID       int64     `json:"todo_channel_id"`
 	ImageCharsPerLine   int       `json:"chars_per_line"`
 	LineHeightPx        int       `json:"line_height_px"`
+	PaperWidth          int       `json:"paper_width"`
 	Log                 io.Writer `json:"-"`
 }
 type Event struct {
@@ -449,13 +450,14 @@ func (c client) message(ctx context.Context, m *message) ([]Event, error) {
 		if e != nil {
 			return nil, errors.New("unsupported image format")
 		}
-		width := max(1, min(384, 1800*cfg.Width/cfg.Height))
+		paperWidth := ticket.PaperFor(c.cfg.PaperWidth).Width
+		width := max(1, min(paperWidth, 1800*cfg.Width/cfg.Height))
 		height := max(1, min(1800, width*cfg.Height/cfg.Width))
-		scaled := image.NewGray(image.Rect(0, 0, 384, height))
+		scaled := image.NewGray(image.Rect(0, 0, paperWidth, height))
 		for i := range scaled.Pix {
 			scaled.Pix[i] = 255
 		}
-		left := (384 - width) / 2
+		left := (paperWidth - width) / 2
 		draw.CatmullRom.Scale(scaled, image.Rect(left, 0, left+width, height), im, im.Bounds(), draw.Over, nil)
 		chars, line := c.cfg.ImageCharsPerLine, c.cfg.LineHeightPx
 		if chars <= 0 {

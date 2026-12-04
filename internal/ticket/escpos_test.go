@@ -14,7 +14,7 @@ func TestClassicESCPosUsesNativeTextAfterRasterHeader(t *testing.T) {
 		{Type: "text", Style: StyleBold, Text: strings.Repeat("中", 17) + "\x1b\x00\n尾"},
 		{Type: "divider", Dash: true},
 		{Type: "text", Style: StyleLarge, Text: "验证码  123456"},
-	}})
+	}}, DefaultPaper())
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -31,5 +31,40 @@ func TestClassicESCPosUsesNativeTextAfterRasterHeader(t *testing.T) {
 	want = append(want, encoded...)
 	if !bytes.HasPrefix(body, want) || !bytes.Contains(body, []byte{29, '!', 0x11}) || !bytes.HasSuffix(body, []byte{29, 86, 66, 0}) {
 		t.Fatalf("unexpected native body: % x", body)
+	}
+}
+
+// TestClassicESCPos80mmFillsTheWiderRoll checks the 80 mm roll: a 576 dot
+// header and 48 column text lines, so Chinese wording is not wrapped at 32.
+func TestClassicESCPos80mmFillsTheWiderRoll(t *testing.T) {
+	paper := PaperFor(Paper80)
+	if paper.Width != 576 || paper.Columns() != 48 {
+		t.Fatalf("80 mm paper = %+v, columns %d", paper, paper.Columns())
+	}
+	data, err := ClassicESCPos(Layout{Blocks: []Block{
+		{Type: "header", Icon: "event", Title: "日程提醒", Meta: "11-27 10:33"},
+		{Type: "text", Text: strings.Repeat("中", 24)},
+	}}, paper)
+	if err != nil {
+		t.Fatal(err)
+	}
+	rows := int(data[8]) | int(data[9])<<8
+	if got := (int(data[6]) | int(data[7])<<8) * 8; got != Paper80 {
+		t.Fatalf("raster width = %d, want %d", got, Paper80)
+	}
+	body := data[10+rows*72:]
+	if !bytes.HasPrefix(body, []byte(strings.Repeat("-", 48)+"\n")) {
+		t.Fatalf("divider is not 48 columns: %q", body[:52])
+	}
+	// 24 full-width characters fit one 48 column line, so the text is not split.
+	encoded, err := simplifiedchinese.GB18030.NewEncoder().String(strings.Repeat("中", 24) + "\n")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !bytes.Contains(body, []byte(encoded)) {
+		t.Fatalf("24 Chinese characters should stay on one line")
+	}
+	if !bytes.HasSuffix(body, []byte{29, 86, 66, 0}) {
+		t.Fatalf("missing cut command")
 	}
 }

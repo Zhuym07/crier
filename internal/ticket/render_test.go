@@ -329,4 +329,16 @@ func TestPreviewArtifacts(t *testing.T) {
 		}
 		write(name, data)
 	}
+
+	// The same header laid out on an 80 mm roll: the timestamp should sit at the
+	// far right edge of 576 dots, not at 384.
+	wide, err := Render(layouts["mail-event.png"], PaperFor(Paper80))
+	if err != nil {
+		t.Fatal(err)
+	}
+	widePNG, err := wide.PNG()
+	if err != nil {
+		t.Fatal(err)
+	}
+	write("paper-80.png", widePNG)
 }

@@ -55,8 +55,12 @@ func testLayout() ticket.Layout {
 	return ticket.Layout{Blocks: []ticket.Block{{Type: "header", Title: "Crier", Subtitle: "热敏打印测试"}, {Type: "text", Text: "如果中英文和二维码清晰可读，打印机已准备就绪。"}, {Type: "qr", Data: "https://github.com/Zhuym07/crier"}}}
 }
 
+func (s *Service) paper() ticket.Paper {
+	return ticket.PaperFor(s.Config().Paper)
+}
+
 func (s *Service) TestPreview() (string, error) {
-	canvas, err := ticket.Render(testLayout(), ticket.DefaultPaper())
+	canvas, err := ticket.Render(testLayout(), s.paper())
 	if err != nil {
 		return "", err
 	}
@@ -67,8 +71,8 @@ func (s *Service) TestPreview() (string, error) {
 	return "data:image/png;base64," + base64.StdEncoding.EncodeToString(png), nil
 }
 
-func printData(layout ticket.Layout) ([]byte, error) {
-	canvas, err := ticket.Render(layout, ticket.DefaultPaper())
+func printData(layout ticket.Layout, paper ticket.Paper) ([]byte, error) {
+	canvas, err := ticket.Render(layout, paper)
 	if err != nil {
 		return nil, err
 	}
@@ -76,7 +80,7 @@ func printData(layout ticket.Layout) ([]byte, error) {
 }
 
 func (s *Service) TestPrint(name string) error {
-	data, err := ticket.ClassicESCPos(testLayout())
+	data, err := ticket.ClassicESCPos(testLayout(), s.paper())
 	if err != nil {
 		return err
 	}
@@ -176,7 +180,7 @@ func (p plugin) callWith(ctx context.Context, method, cursor string, out any, ex
 	return nil
 }
 
-func telegramPlugin(c TelegramConfig) (plugin, error) {
+func telegramPlugin(c TelegramConfig, paper ticket.Paper) (plugin, error) {
 	if strings.TrimSpace(c.Token) == "" {
 		return plugin{}, errors.New("请填写 Telegram Bot Token")
 	}
@@ -192,7 +196,7 @@ func telegramPlugin(c TelegramConfig) (plugin, error) {
 	if err != nil {
 		return plugin{}, err
 	}
-	settings := map[string]any{"token": c.Token, "proxy_url": c.ProxyURL, "whitelist_user_ids": ids, "max_points": 2000, "recharge_per_sec": 100.0 / 60, "batch_timeout_seconds": 2}
+	settings := map[string]any{"token": c.Token, "proxy_url": c.ProxyURL, "whitelist_user_ids": ids, "max_points": 2000, "recharge_per_sec": 100.0 / 60, "batch_timeout_seconds": 2, "paper_width": paper.Width}
 	for key, value := range map[string]string{"log_channel_id": c.LogChannel, "todo_channel_id": c.TodoChannel} {
 		if value == "" {
 			continue
@@ -221,7 +225,7 @@ func (s *Service) plugins(c Config) ([]plugin, error) {
 		sources = append(sources, p)
 	}
 	if c.Telegram.Enabled {
-		p, err := telegramPlugin(c.Telegram)
+		p, err := telegramPlugin(c.Telegram, ticket.PaperFor(c.Paper))
 		if err != nil {
 			return nil, err
 		}
@@ -348,9 +352,9 @@ func (s *Service) poll(ctx context.Context, p plugin, ai AIConfig) error {
 				item.TodoText = "待办：" + limitText(e.Title, 180) + "\n" + strings.Join(lines, "\n")
 			}
 			if e.Layout == nil && (e.Template == "mail" || e.Template == "todo") {
-				data, err = ticket.ClassicESCPos(layout)
+				data, err = ticket.ClassicESCPos(layout, s.paper())
 			} else {
-				data, err = printData(layout)
+				data, err = printData(layout, s.paper())
 			}
 			if err != nil {
 				return fmt.Errorf("插件 %s: %w", p.ID, err)

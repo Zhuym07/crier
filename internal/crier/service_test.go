@@ -10,7 +10,7 @@ import (
 )
 
 func TestTestTicket(t *testing.T) {
-	data, err := printData(testLayout())
+	data, err := printData(testLayout(), ticket.DefaultPaper())
 	if err != nil {
 		t.Fatal(err)
 	}

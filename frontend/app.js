@@ -76,7 +76,7 @@ function readForm(root, base) {
     } else {
       // 密码/密钥保留原样，其余去掉首尾空格。
       const raw = el.type === 'password' ? el.value : el.value.trim();
-      setPath(out, el.dataset.field, raw);
+      setPath(out, el.dataset.field, el.dataset.kind === 'int' ? Number.parseInt(raw, 10) || 0 : raw);
     }
   }
   return out;

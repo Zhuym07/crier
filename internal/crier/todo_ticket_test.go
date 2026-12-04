@@ -7,6 +7,8 @@ import (
 	"net/http/httptest"
 	"strings"
 	"testing"
+
+	"github.com/Zhuym07/crier/internal/ticket"
 )
 
 func TestTodoTicketWithOptionalAI(t *testing.T) {
@@ -36,7 +38,7 @@ func TestTodoTicketWithOptionalAI(t *testing.T) {
 					t.Fatalf("block %d: %q", i, layout.Blocks[i+1].Text)
 				}
 			}
-			if _, err := printData(layout); err != nil {
+			if _, err := printData(layout, ticket.DefaultPaper()); err != nil {
 				t.Fatal(err)
 			}
 		})

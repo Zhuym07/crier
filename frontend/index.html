@@ -215,6 +215,13 @@
         <article class="card">
           <h2>打印机</h2>
           <div class="field">
+            <label for="s-paper">纸张宽度</label>
+            <select id="s-paper" data-field="paper" data-kind="int">
+              <option value="384">58 mm（32 列，XP-58 等）</option>
+              <option value="576">80 mm（48 列，XP-80C 等）</option>
+            </select>
+          </div>
+          <div class="field">
             <label for="s-printer">设备</label>
             <div class="field-row">
               <select id="s-printer" data-field="printer"></select>
@@ -312,6 +319,13 @@
       <section class="pane" data-pane="1">
         <h2>选择打印机</h2>
         <p class="lead">列表来自 Windows 已安装的打印机。选好后可以立刻打一张测试页。</p>
+        <div class="field">
+          <label for="o-paper">纸张宽度</label>
+          <select id="o-paper" data-field="paper" data-kind="int">
+            <option value="384">58 mm（32 列，XP-58 等）</option>
+            <option value="576">80 mm（48 列，XP-80C 等）</option>
+          </select>
+        </div>
         <div class="field">
           <label for="o-printer">设备</label>
           <div class="field-row">

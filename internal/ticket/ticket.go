@@ -69,7 +69,33 @@ type Paper struct {
 	MaxHeight int
 }
 
+// Paper widths in dots at 203 dpi, the resolution both supported rolls use.
+const (
+	Paper58 = 384 // 48 mm printable area on a 58 mm roll
+	Paper80 = 576 // 72 mm printable area on an 80 mm roll
+)
+
 // DefaultPaper matches the 58 mm printers this project targets.
 func DefaultPaper() Paper {
-	return Paper{Width: 384, MaxHeight: 4096}
+	return Paper{Width: Paper58, MaxHeight: 4096}
+}
+
+// PaperFor turns a configured dot width into a canvas size. Unknown or missing
+// widths fall back to the 58 mm roll, so older settings files keep working.
+func PaperFor(width int) Paper {
+	paper := DefaultPaper()
+	if width == Paper80 {
+		paper.Width = Paper80
+	}
+	return paper
+}
+
+// Columns is the number of half-width ESC/POS cells on one line: the resident
+// CJK font is 24 dots tall and a full-width glyph spans 24 dots (two cells of
+// 12), which gives 32 columns at 384 dots and 48 at 576.
+func (p Paper) Columns() int {
+	if p.Width <= 0 {
+		return Paper58 / 12
+	}
+	return p.Width / 12
 }

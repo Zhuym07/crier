@@ -9,34 +9,34 @@ import (
 	"golang.org/x/text/width"
 )
 
-const classicColumns = 32
-
-// ClassicESCPos translates the built-in templates using the
-// Telefax print format: raster artwork above printer-native GB18030 text.
-func ClassicESCPos(layout Layout) ([]byte, error) {
+// ClassicESCPos translates the built-in templates using the Telefax print
+// format: raster artwork above printer-native GB18030 text.
+func ClassicESCPos(layout Layout, paper Paper) ([]byte, error) {
 	if len(layout.Blocks) == 0 || layout.Blocks[0].Type != "header" {
 		return nil, fmt.Errorf("classic ticket requires a header")
 	}
-	header, err := render(Layout{Version: layout.Version, Blocks: layout.Blocks[:1]}, DefaultPaper(), false)
+	columns := paper.Columns()
+	header, err := render(Layout{Version: layout.Version, Blocks: layout.Blocks[:1]}, paper, false)
 	if err != nil {
 		return nil, err
 	}
 	data := append([]byte{27, 64}, header.ESCPOS()...)
+	rule := strings.Repeat("-", columns) + "\n"
 	if layout.Blocks[0].Icon != "" {
-		data = append(data, strings.Repeat("-", classicColumns)+"\n"...)
+		data = append(data, rule...)
 	}
 	for _, block := range layout.Blocks[1:] {
 		switch block.Type {
 		case "divider":
-			data = append(data, strings.Repeat("-", classicColumns)+"\n"...)
+			data = append(data, rule...)
 		case "qr":
-			qr, err := Render(Layout{Blocks: []Block{block}}, DefaultPaper())
+			qr, err := Render(Layout{Blocks: []Block{block}}, paper)
 			if err != nil {
 				return nil, err
 			}
 			data = append(data, qr.ESCPOS()...)
 		case "text":
-			data, err = appendClassicText(data, block)
+			data, err = appendClassicText(data, block, columns)
 			if err != nil {
 				return nil, err
 			}
@@ -45,11 +45,11 @@ func ClassicESCPos(layout Layout) ([]byte, error) {
 		}
 	}
 	data = append(data, '\n')
-	data = append(data, strings.Repeat("-", classicColumns)+"\n"...)
+	data = append(data, rule...)
 	return append(data, 29, 86, 66, 0), nil
 }
 
-func appendClassicText(data []byte, block Block) ([]byte, error) {
+func appendClassicText(data []byte, block Block, columns int) ([]byte, error) {
 	text := strings.TrimSpace(strings.Map(func(r rune) rune {
 		if r == '\n' {
 			return r
@@ -62,7 +62,7 @@ func appendClassicText(data []byte, block Block) ([]byte, error) {
 	if text == "" {
 		return data, nil
 	}
-	columns, size, bold := classicColumns, byte(0), byte(0)
+	size, bold := byte(0), byte(0)
 	if block.Style == StyleBold || block.Style == StyleLarge {
 		bold = 1
 	}
