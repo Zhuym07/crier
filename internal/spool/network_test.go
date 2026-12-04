@@ -1,6 +1,7 @@
 package spool
 
 import (
+	"errors"
 	"io"
 	"net"
 	"testing"
@@ -82,7 +83,7 @@ func TestSubmitReportsUnreachablePrinter(t *testing.T) {
 	addr := listener.Addr().String()
 	listener.Close() // closed port: the write must fail loudly, not silently.
 
-	if _, err := Submit(addr, "Crier test", []byte{27, 64, 10}); err == nil {
-		t.Fatal("expected an error for an unreachable printer")
+	if _, err := Submit(addr, "Crier test", []byte{27, 64, 10}); !errors.Is(err, ErrUnreachable) {
+		t.Fatalf("unreachable printer error = %v, want ErrUnreachable", err)
 	}
 }

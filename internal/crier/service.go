@@ -462,6 +462,16 @@ func (s *Service) deliver(printer string) error {
 		}
 		id, err := spool.Submit(printer, printDocument(job.ID), job.Data)
 		if err != nil {
+			// The connection never opened, so nothing reached the printer: put the
+			// job back in the queue and retry on the next pass. A failure after the
+			// connection was up may have printed part of a ticket, so it stays
+			// "uncertain" for a human to judge.
+			if errors.Is(err, spool.ErrUnreachable) {
+				job.State = "pending"
+				if saveErr := s.saveQueue(); saveErr != nil {
+					return errors.Join(err, saveErr)
+				}
+			}
 			return err
 		}
 		job.State = "submitted"

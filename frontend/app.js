@@ -6,7 +6,7 @@ const $$ = (sel, root = document) => Array.from(root.querySelectorAll(sel));
 
 // 后端 History 的状态。
 const STATES = {
-  pending: { label: '待确认', tone: 'warn' },
+  pending: { label: '排队中', tone: 'warn' },
   submitted: { label: '已提交', tone: 'ok' },
   printed: { label: '驱动报告已打印', tone: 'ok' },
   uncertain: { label: '结果未知', tone: 'bad' },

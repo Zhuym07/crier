@@ -1,6 +1,7 @@
 package spool
 
 import (
+	"errors"
 	"fmt"
 	"net"
 	"strconv"
@@ -49,12 +50,16 @@ func validPort(port string) bool {
 	return err == nil && n > 0 && n <= 65535
 }
 
+// ErrUnreachable means the connection never opened, so no byte of the ticket
+// reached the printer and the job can safely be retried later.
+var ErrUnreachable = errors.New("网络打印机不可达")
+
 // send writes the job straight to the printer over TCP. A successful write
 // means the device accepted the whole payload; there is no spooler to poll.
 func send(addr string, data []byte) error {
 	conn, err := net.DialTimeout("tcp", addr, 5*time.Second)
 	if err != nil {
-		return fmt.Errorf("连接网络打印机 %s: %w", addr, err)
+		return fmt.Errorf("%w: %s（%v）", ErrUnreachable, addr, err)
 	}
 	defer conn.Close()
 	if err := conn.SetWriteDeadline(time.Now().Add(20 * time.Second)); err != nil {
