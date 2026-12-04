@@ -4,11 +4,15 @@ import (
 	"encoding/base64"
 	"os"
 	"strings"
+	"syscall"
 	"unsafe"
 
 	"golang.org/x/sys/windows"
 	"golang.org/x/sys/windows/registry"
 )
+
+// hideWindow stops child processes from flashing a console window.
+func hideWindow() *syscall.SysProcAttr { return &syscall.SysProcAttr{HideWindow: true} }
 
 func replaceFile(from, to string) error {
 	a, err := windows.UTF16PtrFromString(from)

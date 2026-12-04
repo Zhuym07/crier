@@ -14,7 +14,6 @@ import (
 	"path/filepath"
 	"strconv"
 	"strings"
-	"syscall"
 	"time"
 
 	"github.com/Zhuym07/crier/internal/spool"
@@ -146,7 +145,7 @@ func (p plugin) callWith(ctx context.Context, method, cursor string, out any, ex
 		return err
 	}
 	cmd := exec.CommandContext(ctx, p.Executable)
-	cmd.SysProcAttr = &syscall.SysProcAttr{HideWindow: true}
+	cmd.SysProcAttr = hideWindow()
 	cmd.Stdin = bytes.NewReader(append(request, '\n'))
 	stdout, err := cmd.StdoutPipe()
 	if err != nil {

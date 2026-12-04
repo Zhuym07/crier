@@ -52,11 +52,6 @@ func List() ([]string, error) {
 	return names, nil
 }
 
-func Print(name string, data []byte) error {
-	_, err := Submit(name, "Crier", data)
-	return err
-}
-
 func openHandle(name string) (uintptr, error) {
 	target, err := syscall.UTF16PtrFromString(name)
 	if err != nil {
@@ -70,18 +65,8 @@ func openHandle(name string) (uintptr, error) {
 	return handle, nil
 }
 
-func Submit(name, document string, data []byte) (uint32, error) {
-	if len(data) == 0 {
-		return 0, fmt.Errorf("empty print job")
-	}
-	// A network address is written straight to port 9100; the returned job id is
-	// zero because there is no spooler job behind it.
-	if addr, ok := Target(name); ok {
-		if err := send(addr, data); err != nil {
-			return 0, err
-		}
-		return 0, nil
-	}
+// submitLocal queues a job on a Windows printer through the spooler.
+func submitLocal(name, document string, data []byte) (uint32, error) {
 	handle, err := openHandle(name)
 	if err != nil {
 		return 0, err

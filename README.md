@@ -36,6 +36,26 @@ Crier 启动插件进程，向 stdin 写入一行 JSON-RPC 2.0 请求并关闭 s
 
 事件可指定 `template: "reminder"` 并选择 `ai: "summarize"`、`ai: "classify"` 或 `ai: "classify_summarize"`。不指定 `ai` 就直接使用原文。也可以直接交付 `layout`，例如 `{"blocks":[{"type":"header","title":"提醒"},{"type":"text","text":"下午两点"},{"type":"qr","data":"https://example.com"}]}`，由 Crier 统一渲染。支持的块类型和字段见 [布局结构](internal/ticket/ticket.go)。受信任且显式设置 `allowRaw: true` 的插件也可以提供 `raw`，值为 Base64 编码的 ESC/POS 字节。原始数据会直接交给打印机，请仅为你信任的插件开启。
 
+## 以服务方式运行（Docker / 局域网）
+
+除了 Windows 桌面版，Crier 也能作为常驻服务跑在局域网里的 NAS 或小主机上，用浏览器配置。服务版没有桌面窗口和托盘，也没有 Windows 队列，**只能打印网口打印机**（ESC/POS over TCP 9100）。
+
+```bash
+cp docker-compose.example.yml docker-compose.yml   # 先把 CRIER_WEB_PASSWORD 改成你自己的口令
+docker compose up -d --build
+```
+
+然后浏览器打开 `http://<这台机器的IP>:8787`，用口令登录。镜像里的 `crierd` 会把同一套界面用 HTTP 提供出来，所以打印机、AI、插件、打印记录都在原来的位置。
+
+- **口令**：写在配置的 `webPassword`，首次可用环境变量 `CRIER_WEB_PASSWORD` 注入。没设口令时 `crierd` 拒绝监听非本地地址，避免把邮箱和配置暴露在整个网段。
+- **状态目录**：容器内是 `/data`（`XDG_CONFIG_HOME`），必须挂载成卷，否则每次重建都会丢配置、打印队列和 IMAP 游标。以非 root（uid 10001）运行，用宿主目录挂载时记得 `chown 10001:10001`。
+- **密钥**：容器里没有 DPAPI，`settings.json` 里的邮件密码、API Key、Bot Token 存的是明文；目录权限 0700、文件 0600，安全边界就是那个数据卷本身。宿主要是多人共用，请把卷放在只有你能访问的路径或加密盘上。
+- **升级**：服务版不走应用内更新按钮，`docker compose pull && docker compose up -d`（本地构建则 `--build`）就是升级方式。
+- **USB 打印机**：容器里打不了，USB 那台继续用 Windows 桌面版。
+- **网络受限**：`Dockerfile` 的基础镜像和 Go 模块代理都是构建参数，可用镜像站覆盖，例如
+  `docker build --build-arg GO_IMAGE=docker.m.daocloud.io/library/golang:1.23-bookworm --build-arg RUNTIME_IMAGE=docker.m.daocloud.io/library/alpine:3.20 --build-arg FONT_IMAGE=docker.m.daocloud.io/library/debian:bookworm-slim --build-arg GOPROXY=https://goproxy.cn,direct --build-arg GOSUMDB="sum.golang.org https://goproxy.cn/sumdb/sum.golang.org" .`
+- **字体**：小票页眉是位图渲染，镜像里带 Noto Sans CJK（文泉驿的 TTC 当前渲染库读不了，已验证）。想换字体改 `internal/ticket/canvas.go` 里的候选路径。
+
 ## 构建
 
 在 Windows 上安装 Go 和 Inno Setup 后运行 `./build.ps1`。可通过 `-Go` 和 `-ISCC` 指定工具路径。版本号写在 `VERSION`，构建时会注入程序和安装包。安装包与校验清单 `SHA256SUMS` 生成于 `dist/`。发布时把这两个文件一起上传到同一个 GitHub Release，应用内更新才能校验安装包。执行 `go test ./...` 运行测试。

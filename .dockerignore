@@ -1,0 +1,7 @@
+.git
+.tools
+build
+dist
+node_modules
+*.exe
+*.ico

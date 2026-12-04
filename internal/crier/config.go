@@ -27,6 +27,9 @@ type Config struct {
 	// keeps the previous behaviour: cut the ticket, do not beep.
 	Cutter *bool `json:"cutter,omitempty"`
 	Beeper *bool `json:"beeper,omitempty"`
+	// WebPassword protects the browser interface served by crierd. The desktop
+	// build ignores it; it exists so a LAN deployment is not wide open.
+	WebPassword string `json:"webPassword,omitempty"`
 	// QueueLimit caps how many tickets may wait for an offline printer. Zero
 	// keeps the default; the oldest tickets beyond the cap are dropped.
 	QueueLimit int            `json:"queueLimit,omitempty"`
@@ -106,7 +109,7 @@ func Open() (*Service, error) {
 	if err := readJSON(filepath.Join(dir, "settings.json"), &s.config); err != nil && !errors.Is(err, os.ErrNotExist) {
 		return nil, fmt.Errorf("read settings: %w", err)
 	}
-	for _, secret := range []*string{&s.config.AI.Key, &s.config.Email.Password, &s.config.Telegram.Token, &s.config.Telegram.ProxyURL} {
+	for _, secret := range []*string{&s.config.AI.Key, &s.config.Email.Password, &s.config.Telegram.Token, &s.config.Telegram.ProxyURL, &s.config.WebPassword} {
 		if err := decrypt(secret); err != nil {
 			return nil, fmt.Errorf("read credentials: %w", err)
 		}
@@ -191,7 +194,7 @@ func (s *Service) Save(c Config) error {
 		}
 	}
 	disk := c
-	for _, secret := range []*string{&disk.AI.Key, &disk.Email.Password, &disk.Telegram.Token, &disk.Telegram.ProxyURL} {
+	for _, secret := range []*string{&disk.AI.Key, &disk.Email.Password, &disk.Telegram.Token, &disk.Telegram.ProxyURL, &disk.WebPassword} {
 		if err := encrypt(secret); err != nil {
 			return err
 		}

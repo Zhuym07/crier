@@ -1,0 +1,28 @@
+# 传令 Crier 服务版示例。复制成 docker-compose.yml 后按需修改。
+#
+#   docker compose up -d --build
+#   浏览器打开 http://<这台机器的IP>:8787
+#
+# 口令必须在首次启动前设置：没有口令时 crierd 拒绝监听非本地地址。
+services:
+  crier:
+    build:
+      context: .
+      args:
+        VERSION: "0.3.0"
+    image: crier:0.3.0
+    container_name: crier
+    restart: unless-stopped
+    ports:
+      - "8787:8787"
+    environment:
+      # 首次启动写入配置，之后可在界面里改。
+      CRIER_WEB_PASSWORD: "change-me"
+      TZ: "Asia/Shanghai"
+    volumes:
+      # 配置、打印队列和插件登记都在这里，必须持久化。
+      # 想用宿主目录时改成 ./data:/data，并把该目录 chown 成 10001:10001。
+      - crier-data:/data
+
+volumes:
+  crier-data:

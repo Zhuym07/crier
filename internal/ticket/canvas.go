@@ -8,6 +8,7 @@ import (
 	"image/color"
 	"image/png"
 	"os"
+	"strings"
 	"sync"
 
 	"golang.org/x/image/draw"
@@ -130,20 +131,33 @@ var styleSize = map[string]int{
 	StyleDim:    18,
 }
 
-// Candidates are tried in order; the first readable file wins. Microsoft YaHei
-// covers both Chinese and Latin, so one family serves the whole ticket.
+// Candidates are tried in order; the first readable file wins. Windows ships
+// Microsoft YaHei; a Linux container has to install a CJK font, so the known
+// Noto and WenQuanYi locations are tried as well.
 var (
 	regularFontFiles = []string{
 		`C:\Windows\Fonts\msyh.ttc`,
 		`C:\Windows\Fonts\msyh.ttf`,
 		`C:\Windows\Fonts\simhei.ttf`,
 		`C:\Windows\Fonts\Deng.ttf`,
+		`/usr/share/fonts/opentype/noto/NotoSansCJK-Regular.ttc`,
+		`/usr/share/fonts/noto/NotoSansCJK-Regular.ttc`,
+		`/usr/share/fonts/noto-cjk/NotoSansCJK-Regular.ttc`,
+		`/usr/share/fonts/truetype/noto/NotoSansCJK-Regular.ttc`,
+		`/usr/share/fonts/truetype/wqy/wqy-microhei.ttc`,
+		`/usr/share/fonts/wenquanyi/wqy-microhei/wqy-microhei.ttc`,
 	}
 	boldFontFiles = []string{
 		`C:\Windows\Fonts\msyhbd.ttc`,
 		`C:\Windows\Fonts\msyhbd.ttf`,
 		`C:\Windows\Fonts\simhei.ttf`,
 		`C:\Windows\Fonts\Deng.ttf`,
+		`/usr/share/fonts/opentype/noto/NotoSansCJK-Bold.ttc`,
+		`/usr/share/fonts/noto/NotoSansCJK-Bold.ttc`,
+		`/usr/share/fonts/noto-cjk/NotoSansCJK-Bold.ttc`,
+		`/usr/share/fonts/truetype/noto/NotoSansCJK-Bold.ttc`,
+		`/usr/share/fonts/truetype/wqy/wqy-microhei.ttc`,
+		`/usr/share/fonts/wenquanyi/wqy-microhei/wqy-microhei.ttc`,
 	}
 )
 
@@ -210,7 +224,7 @@ func faceFromFontData(data []byte, px int) (font.Face, error) {
 		if err != nil {
 			return nil, err
 		}
-		parsed, err = coll.Font(0)
+		parsed, err = coll.Font(simplifiedIndex(coll))
 	} else {
 		parsed, err = sfnt.Parse(data)
 	}
@@ -222,6 +236,28 @@ func faceFromFontData(data []byte, px int) (font.Face, error) {
 		DPI:     72, // one point is one dot, so Size is the pixel height
 		Hinting: font.HintingFull,
 	})
+}
+
+// simplifiedIndex picks the Simplified Chinese face of a font collection. Noto
+// CJK ships JP, KR, SC and TC in one .ttc and its first face is Japanese, which
+// draws some shared characters with the wrong regional glyphs.
+func simplifiedIndex(coll *sfnt.Collection) int {
+	var buf sfnt.Buffer
+	for i := 0; i < coll.NumFonts(); i++ {
+		face, err := coll.Font(i)
+		if err != nil {
+			continue
+		}
+		name, err := face.Name(&buf, sfnt.NameIDFamily)
+		if err != nil {
+			continue
+		}
+		lower := strings.ToLower(name)
+		if strings.Contains(lower, "sc") || strings.Contains(lower, "simplified") {
+			return i
+		}
+	}
+	return 0
 }
 
 // pasteIcon scales one master-size category glyph into the surface. The icons
