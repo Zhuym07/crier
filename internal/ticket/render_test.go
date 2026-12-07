@@ -283,9 +283,9 @@ func TestPreviewArtifacts(t *testing.T) {
 		"mail-notice.png": {Blocks: []Block{
 			{Type: "header", Title: "公告通知", Icon: "notice", Subtitle: "校长办公室 <office@university.edu.cn>", Meta: "11-27 08:00"},
 			{Type: "text", Style: "bold", Text: "关于调整本周课程安排的通知"},
-			{Type: "text", Text: "• 周一上午的课程调整到周三下午。"},
-			{Type: "text", Text: "• 实验室开放时间延长至 21:00。"},
-			{Type: "text", Text: "• 请各班班长及时转达。"},
+			{Type: "text", Text: "- 周一上午的课程调整到周三下午。"},
+			{Type: "text", Text: "- 实验室开放时间延长至 21:00。"},
+			{Type: "text", Text: "- 请各班班长及时转达。"},
 			{Type: "spacer", Dots: 4},
 			{Type: "divider", Dash: true},
 			{Type: "text", Text: "请同学们按时参加，如有疑问请联系教务处。"},

@@ -80,7 +80,7 @@ func mailLayout(ctx context.Context, e event, ai AIConfig, useAI bool) (ticket.L
 		}
 		for _, item := range items[:min(len(items), 8)] {
 			if strings.TrimSpace(item) != "" {
-				blocks = append(blocks, ticket.Block{Type: "text", Text: "• " + limitText(item, 140)})
+				blocks = append(blocks, ticket.Block{Type: "text", Text: "- " + limitText(item, 140)})
 			}
 		}
 	}

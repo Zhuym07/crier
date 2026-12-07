@@ -9,8 +9,8 @@ services:
     build:
       context: .
       args:
-        VERSION: "0.3.0"
-    image: crier:0.3.0
+        VERSION: "0.3.1"
+    image: crier:0.3.1
     container_name: crier
     restart: unless-stopped
     ports:

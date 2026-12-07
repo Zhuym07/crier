@@ -57,6 +57,11 @@ func appendClassicText(data []byte, block Block, columns int) ([]byte, error) {
 		if unicode.IsControl(r) {
 			return -1
 		}
+		if !gbkRepresentable(r) {
+			// GB18030 needs four bytes for this character and the printer only
+			// knows the two-byte table, so the extra bytes print as digits.
+			return '?'
+		}
 		return r
 	}, block.Text))
 	if text == "" {
@@ -99,6 +104,18 @@ func appendClassicText(data []byte, block Block, columns int) ([]byte, error) {
 	data = append(data, 27, 'a', alignment(block.Align), 27, 'E', bold, 29, '!', size)
 	data = append(data, encoded...)
 	return append(data, '\n', 27, 'E', 0, 29, '!', 0, 27, 'a', 0), nil
+}
+
+// gbkRepresentable reports whether the printer's two-byte Chinese table has a
+// glyph for r. GB18030 falls back to four-byte codes outside GBK, and those
+// carry ASCII digit bytes that the printer prints literally, so they must be
+// filtered before reaching the wire.
+func gbkRepresentable(r rune) bool {
+	encoded, err := simplifiedchinese.GB18030.NewEncoder().String(string(r))
+	if err != nil {
+		return false
+	}
+	return len(encoded) <= 2
 }
 
 // alignment maps a layout alignment to ESC/POS ESC a n.

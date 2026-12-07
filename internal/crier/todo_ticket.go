@@ -33,7 +33,7 @@ func todoLayout(ctx context.Context, e event, ai AIConfig, useAI bool) (ticket.L
 	}
 	for _, item := range result.Items[:min(len(result.Items), 8)] {
 		if strings.TrimSpace(item) != "" {
-			blocks = append(blocks, ticket.Block{Type: "text", Text: "• " + limitText(item, 150)})
+			blocks = append(blocks, ticket.Block{Type: "text", Text: "- " + limitText(item, 150)})
 		}
 	}
 	return ticket.Layout{Blocks: blocks}, nil
